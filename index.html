@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>hakushi</title>
+<meta name="description" content="hakushi ― 書くことのための白紙。言葉のための静かなエディタ。">
+<style>
+:root{
+  --desk:#fff;
+  --paper:#fff;
+  --ink:#1c1c1c;
+  --ui:#4a4a4a;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scrollbar-width:none;background:var(--desk);overflow-anchor:none}
+html::-webkit-scrollbar{display:none}
+body{margin:0;padding-top:0;box-sizing:border-box;background:var(--desk);color:var(--ink);min-height:100vh;overflow-x:clip}
+#paper{
+  --fs:20px;
+  box-sizing:border-box;
+  width:100%;
+  margin:0;
+  padding:calc(3rem + 6.3em) 0 100vh;
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Source Han Serif JP",serif;
+  font-size:var(--fs);
+  line-height:2.1;
+  letter-spacing:.04em;
+  text-align:justify;
+  text-align-last:left;
+  text-justify:inter-character;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  outline:none;
+  caret-color:var(--ink);
+}
+#paper.blur:empty::before{
+  content:"";display:inline-block;width:2px;height:1.3em;vertical-align:text-bottom;
+  background:var(--ink);animation:blink 1.1s step-end infinite;
+}
+@keyframes blink{50%{opacity:0}}
+#tog{
+  position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));
+  width:2.4rem;height:2.4rem;border:0;border-radius:50%;
+  background:#f0f0f0;color:var(--ui);font:.85rem system-ui,sans-serif;
+  opacity:0;transition:opacity .4s;cursor:pointer;
+}
+#tog.on{opacity:1}
+#panel{
+  position:fixed;right:1rem;bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));
+  background:#fff;color:var(--ui);border-radius:10px;padding:.9rem;
+  box-shadow:0 4px 24px rgba(0,0,0,.25);font:.85rem/1.4 system-ui,sans-serif;
+  display:flex;flex-direction:column;gap:.7rem;min-width:13rem;
+}
+#panel[hidden]{display:none}
+#panel .row{display:flex;gap:.4rem;align-items:center;justify-content:space-between}
+#panel button{
+  flex:1;border:1px solid #d4d4d4;background:#fff;color:inherit;border-radius:6px;
+  padding:.4rem .5rem;font:inherit;cursor:pointer;white-space:nowrap;
+}
+#panel button.sel{background:#2b2b2b;color:#fff;border-color:#2b2b2b}
+#panel button:focus-visible,#tog:focus-visible{outline:2px solid #2b2b2b;outline-offset:2px}
+#sz{min-width:3.2rem;text-align:center}
+#panel small{color:#8a8a8a}
+#panel #cnt{font-size:.72rem}
+#panel{box-sizing:border-box;width:16rem;max-width:calc(100vw - 2rem)}
+#hint{display:grid;grid-template-columns:1fr 1fr;gap:.15rem .8rem}
+#hint span{white-space:nowrap}
+#panel .seg{display:flex;gap:2px;padding:2px;border:1px solid #d4d4d4;border-radius:999px;background:#f2f2f2}
+#panel .seg button{flex:1;border:0;border-radius:999px;background:transparent;padding:.35rem .5rem}
+#panel .seg button.sel{background:#1c1c1c;color:#fff}
+#panel button.press{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+#edge{position:fixed;left:0;top:0;bottom:0;width:14px;z-index:20}
+#drawer{position:fixed;left:0;top:0;bottom:0;width:17rem;max-width:80vw;box-sizing:border-box;z-index:30;display:flex;flex-direction:column;background:#fff;color:#333;box-shadow:0 0 40px rgba(0,0,0,.18);padding:calc(1rem + env(safe-area-inset-top,0px)) .8rem 1rem;font:.85rem/1.5 system-ui,sans-serif;transform:translateX(-102%);visibility:hidden;transition:transform .6s ease,visibility 0s .6s}
+#drawer.open{transform:none;visibility:visible;transition:transform .6s ease}
+#dnew{border:1px solid #d4d4d4;border-radius:999px;background:#fff;color:inherit;padding:.5rem .8rem;font:inherit;cursor:pointer}
+#dnew:hover{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+#dlist{flex:1;overflow-y:auto;margin-top:.8rem}
+.drow{display:flex;align-items:center;border-radius:8px}
+.drow:hover{background:#f6f6f6}
+.drow.cur{background:#ececec}
+.dopen{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:inherit;padding:.55rem .6rem;font:inherit;cursor:pointer}
+.dt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm{display:block;font-size:.72rem;color:#8a8a8a}
+.ddel{border:0;background:transparent;color:#9a9a9a;border-radius:6px;padding:.35rem .6rem;margin-right:.2rem;font:inherit;cursor:pointer;white-space:nowrap}
+.ddel:hover{color:#000}
+.ddel.ask{background:#1c1c1c;color:#fff;font-size:.72rem}
+#paper.en{letter-spacing:0;hyphens:auto;-webkit-hyphens:auto;text-justify:inter-word;hyphenate-limit-chars:6 3 2}
+#wrap{position:relative;width:min(90vw,50rem);margin:0 auto}
+#marks{position:absolute;left:100%;top:0;margin-left:.8em;line-height:2.1;pointer-events:none;user-select:none;-webkit-user-select:none}
+#marks div{position:absolute;left:0;white-space:nowrap}
+#marks span{font-family:system-ui,sans-serif;font-size:7pt;letter-spacing:0;color:#555;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="paper" contenteditable="plaintext-only" spellcheck="false" autofocus></div><div id="marks" aria-hidden="true"></div></div>
+<div id="edge"></div>
+<aside id="drawer" aria-label="documents"><button type="button" id="dnew"></button><div id="dlist"></div></aside>
+<button id="tog" type="button" aria-label="書体と文字サイズ">Aa</button>
+<div id="panel" hidden>
+  <div class="seg" id="fonts">
+    <button type="button" data-f="mincho">明朝</button>
+    <button type="button" data-f="gothic">ゴシック</button>
+  </div>
+  <div class="row"><button type="button" id="dn" aria-label="小さく">−</button><span id="sz"></span><button type="button" id="up" aria-label="大きく">＋</button></div>
+  <div class="seg" id="langsw"><button type="button" data-l="ja">日本語</button><button type="button" data-l="en">English</button></div>
+  <small id="hint"></small>
+  <small id="cnt"></small>
+</div>
+<script>
+(function(){
+  var ed=document.getElementById('paper'), tog=document.getElementById('tog'),
+      panel=document.getElementById('panel'), szEl=document.getElementById('sz');
+  if(ed.contentEditable!=='plaintext-only'){ed.contentEditable='true';}
+  ed.focus();
+  function syncCaret(){ed.classList.toggle('blur',!(document.hasFocus()&&document.activeElement===ed));}
+  ['focus','blur'].forEach(function(n){
+    window.addEventListener(n,function(){setTimeout(syncCaret,0);});
+    ed.addEventListener(n,function(){setTimeout(syncCaret,0);});
+  });
+  syncCaret();
+  setTimeout(function(){ed.focus();syncCaret();},300);
+
+  var FONTS={
+    mincho:'"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Source Han Serif JP",serif',
+    gothic:'"Hiragino Sans","Yu Gothic","Noto Sans JP","Source Han Sans JP",sans-serif'
+  };
+  var order=['mincho','gothic'];
+  var FONTS_EN={
+    mincho:'Georgia,"Iowan Old Style","Times New Roman","Noto Serif","Hiragino Mincho ProN","Yu Mincho",serif',
+    gothic:'"Helvetica Neue",Helvetica,Arial,"Noto Sans","Hiragino Sans","Yu Gothic",system-ui,sans-serif'
+  };
+  function LHK(){return st.l==='en'?1.9:2.1;}
+  function setLabels(en){
+    var L=document.querySelectorAll('#fonts button');
+    L[0].textContent=en?'Serif':'明朝';
+    L[1].textContent=en?'Sans serif':'ゴシック';
+    Array.prototype.forEach.call(document.querySelectorAll('#langsw button'),function(b){b.classList.toggle('sel',b.dataset.l===st.l);});
+    var hs=en?['Esc close','↑↓ size','←→ font','Tab 日本語']:['Esc 閉じる','↑↓ サイズ','←→ 書体','Tab English'];
+    document.getElementById('hint').innerHTML=hs.map(function(t){return '<span>'+t+'</span>';}).join('');
+    document.getElementById('dnew').textContent=en?'+ New document':'＋ 新規ドキュメント';
+    if(drawer.classList.contains('open')) renderList();
+    updateCount();
+  }
+  function toggleLang(){st.l=st.l==='en'?'ja':'en';apply();}
+  function flash(id){
+    var b=document.getElementById(id);
+    b.classList.add('press'); clearTimeout(b._t);
+    b._t=setTimeout(function(){b.classList.remove('press');},160);
+  }
+  var st={f:'mincho',s:20};
+  try{var v=JSON.parse(localStorage.getItem('roll-settings')||'null');
+    if(v&&FONTS[v.f]&&v.s>=14&&v.s<=48){st=v;}}catch(e){}
+  st.l=st.l==='en'?'en':'ja';
+
+  var started=false, free=false;
+  function apply(){
+    var en=st.l==='en', fam=(en?FONTS_EN:FONTS)[st.f];
+    document.documentElement.lang=st.l; ed.lang=st.l;
+    ed.classList.toggle('en',en);
+    ed.style.fontFamily=fam;
+    ed.style.lineHeight=LHK();
+    marks.style.lineHeight=LHK();
+    ed.style.paddingTop='calc(3rem + '+(LHK()*3)+'em)';
+    ed.style.setProperty('--fs',st.s+'px');
+    marks.style.fontFamily=fam;
+    segmenter=null;
+    setLabels(en);
+    marks.style.fontSize=st.s+'px';
+    updateMarks();
+    szEl.textContent=st.s+' px';
+    Array.prototype.forEach.call(document.querySelectorAll('#fonts button'),function(b){
+      b.classList.toggle('sel',b.dataset.f===st.f);
+    });
+    try{localStorage.setItem('roll-settings',JSON.stringify(st));}catch(e){}
+    if(started) center(true);
+  }
+  function setSize(d){st.s=Math.max(14,Math.min(48,st.s+d));apply();}
+  function setFont(d){var i=(order.indexOf(st.f)+d+order.length)%order.length;st.f=order[i];apply();}
+
+  function caretMid(){
+    var s=getSelection();
+    if(!s.rangeCount||!ed.contains(s.anchorNode)) return null;
+    var saved=s.getRangeAt(0).cloneRange();
+    var r=saved.cloneRange(); r.collapse(false);
+    var rs=r.getClientRects(), rect=rs.length?rs[rs.length-1]:null;
+    if(!rect||rect.height===0){
+      var sp=document.createElement('span'); sp.textContent='\u200b';
+      r.insertNode(sp); rect=sp.getBoundingClientRect(); sp.remove();
+      s.removeAllRanges(); s.addRange(saved);
+    }
+    return rect.top+rect.height/2;
+  }
+  var target=0, raf=0;
+  function step(){
+    var d=target-window.scrollY;
+    if(Math.abs(d)<.5){window.scrollTo(0,target);raf=0;return;}
+    window.scrollTo(0,window.scrollY+d*.22);
+    raf=requestAnimationFrame(step);
+  }
+  function center(instant){
+    if(free&&!instant) return;
+    var y=caretMid(); if(y===null) return;
+    var max=document.documentElement.scrollHeight-innerHeight;
+    target=Math.max(0,Math.min(max,window.scrollY+y-(innerHeight/2-st.s*LHK()*1.5)));
+    if(instant){window.scrollTo(0,target);return;}
+    if(!raf) raf=requestAnimationFrame(step);
+  }
+
+  var composing=false, saveFailed=false, saveT=0, KEY='roll-text';
+  var dirty=false; // このタブで編集した未保存の内容があるか
+  var index=[], cur=null, askId=null, askT=0, closeT=0, drawer=document.getElementById('drawer'), dlist=document.getElementById('dlist'), edge=document.getElementById('edge');
+  var marks=document.getElementById('marks'), cntEl=document.getElementById('cnt'), markKey='';
+  function updateCount(){
+    var s=getSelection();
+    var sel=!!(s&&s.rangeCount&&!s.isCollapsed&&ed.contains(s.anchorNode)&&ed.contains(s.focusNode));
+    var t=sel?s.toString():ed.textContent, n=Array.from(t.replace(/[\r\n]/g,'')).length;
+    if(st.l==='en'){
+      var w=(t.match(/\S+/g)||[]).length;
+      cntEl.textContent=(sel?'Selected: ':'')+w.toLocaleString('en-US')+' words / '+n.toLocaleString('en-US')+' characters';
+    }else{
+      cntEl.textContent=(sel?'選択中: ':'')+n.toLocaleString('ja-JP')+' 文字';
+    }
+  }
+  document.addEventListener('selectionchange',function(){if(!panel.hidden) updateCount();});
+  function updateMarks(){
+    var cs=getComputedStyle(ed), lh=st.s*LHK(), pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0;
+    var n=Math.max(0,Math.round((ed.offsetHeight-pt-pb)/lh)), m=Math.floor(n/10);
+    var key=m+'|'+st.s+'|'+st.f+'|'+pt+'|'+st.l;
+    if(key===markKey) return;
+    markKey=key;
+    var h='';
+    for(var i=1;i<=m;i++) h+='<div style="top:'+(pt+(i*10-1)*lh)+'px"><span>'+(i*10)+'</span></div>';
+    marks.innerHTML=h;
+  }
+  function titleOf(t){
+    var ls=t.slice(0,2000).split('\n');
+    for(var i=0;i<ls.length;i++){var s=ls[i].replace(/^\s+|\s+$/g,''); if(s) return Array.from(s).slice(0,30).join('');}
+    return '';
+  }
+  function countOf(t){return t.replace(/[\r\n]/g,'').length;}
+  function newId(){return 'd'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+  function persistIndex(){
+    try{localStorage.setItem('roll-index',JSON.stringify(index));localStorage.setItem('roll-cur',cur);}catch(e){}
+  }
+  function initDocs(){
+    try{
+      index=JSON.parse(localStorage.getItem('roll-index')||'[]')||[];
+      cur=localStorage.getItem('roll-cur');
+      if(!index.length){
+        var old=localStorage.getItem('roll-text')||'', id=newId();
+        if(old) localStorage.setItem('roll-doc:'+id,old);
+        index=[{id:id,u:Date.now(),t:titleOf(old),n:countOf(old)}];
+        cur=id; persistIndex();
+        localStorage.removeItem('roll-text');
+      }
+    }catch(e){}
+    if(!index.length){cur=newId();index=[{id:cur,u:Date.now(),t:'',n:0}];}
+    if(!index.some(function(d){return d.id===cur;})) cur=index[0].id;
+  }
+  function save(){
+    try{
+      if(!dirty) return;
+      var t=ed.textContent, d=index.filter(function(x){return x.id===cur;})[0];
+      if(d&&localStorage.getItem('roll-doc:'+cur)===t){saveFailed=false;dirty=false;return;}
+      if(!d){d={id:cur};index.push(d);}
+      d.t=titleOf(t); d.n=countOf(t); d.u=Date.now();
+      localStorage.setItem('roll-doc:'+cur,t);
+      persistIndex();
+      saveFailed=false; dirty=false;
+    }catch(e){saveFailed=true;}
+  }
+  function loadCur(){
+    var t='';
+    try{t=localStorage.getItem('roll-doc:'+cur)||'';}catch(e){}
+    ed.textContent=t; ed.focus(); dirty=false;
+    var rg=document.createRange(); rg.selectNodeContents(ed); rg.collapse(false);
+    var sl=getSelection(); sl.removeAllRanges(); sl.addRange(rg);
+    window.scrollTo(0,0);
+    free=false; started=!!t; if(t) center(true);
+    updateMarks(); if(!panel.hidden) updateCount();
+  }
+  function pruneIfEmpty(){
+    if(ed.textContent) return;
+    index=index.filter(function(x){return x.id!==cur;});
+    try{localStorage.removeItem('roll-doc:'+cur);}catch(e){}
+  }
+  function renderList(){
+    var en=st.l==='en', loc=en?'en-US':'ja-JP';
+    dlist.textContent='';
+    index.slice().sort(function(a,b){return (b.u||0)-(a.u||0);}).forEach(function(d){
+      var row=document.createElement('div'); row.className='drow'+(d.id===cur?' cur':'');
+      var b=document.createElement('button'); b.type='button'; b.className='dopen'; b.dataset.id=d.id;
+      var t=document.createElement('span'); t.className='dt'; t.textContent=d.t||(en?'Untitled':'無題');
+      var m=document.createElement('span'); m.className='dm';
+      m.textContent=new Date(d.u||Date.now()).toLocaleDateString(loc)+' · '+(d.n||0).toLocaleString(loc)+(en?' chars':' 文字');
+      b.appendChild(t); b.appendChild(m);
+      var x=document.createElement('button'); x.type='button'; x.className='ddel'; x.dataset.id=d.id;
+      if(d.id===askId){x.classList.add('ask');x.textContent=en?'Delete?':'削除する';}else{x.textContent='×';}
+      row.appendChild(b); row.appendChild(x); dlist.appendChild(row);
+    });
+  }
+  function openDrawer(){clearTimeout(closeT);renderList();drawer.classList.add('open');}
+  function closeDrawer(){clearTimeout(closeT);askId=null;drawer.classList.remove('open');}
+  function openDoc(id){
+    if(id===cur){closeDrawer();ed.focus();return;}
+    clearTimeout(saveT); save(); pruneIfEmpty();
+    cur=id; persistIndex(); loadCur(); closeDrawer();
+  }
+  function newDoc(){
+    if(!ed.textContent){closeDrawer();ed.focus();return;}
+    clearTimeout(saveT); save();
+    cur=newId(); index.push({id:cur,u:Date.now(),t:'',n:0}); persistIndex(); loadCur(); closeDrawer();
+  }
+  function deleteDoc(id){
+    askId=null;
+    index=index.filter(function(x){return x.id!==id;});
+    try{localStorage.removeItem('roll-doc:'+id);}catch(e){}
+    if(id===cur){
+      clearTimeout(saveT);
+      var next=index.slice().sort(function(a,b){return (b.u||0)-(a.u||0);})[0];
+      if(!next){next={id:newId(),u:Date.now(),t:'',n:0};index.push(next);}
+      cur=next.id; persistIndex(); loadCur();
+    }else persistIndex();
+    renderList();
+  }
+  // while the person scrolls by hand, stop following the caret until they write or move it with the keyboard
+  function userScroll(e){
+    if(e&&e.target&&drawer.contains(e.target)) return;
+    free=true;
+    if(raf){cancelAnimationFrame(raf);raf=0;}
+  }
+  window.addEventListener('wheel',userScroll,{passive:true});
+  window.addEventListener('touchmove',userScroll,{passive:true});
+  ed.addEventListener('beforeinput',function(){free=false;});
+  edge.addEventListener('mouseenter',openDrawer);
+  edge.addEventListener('click',function(){drawer.classList.contains('open')?closeDrawer():openDrawer();});
+  drawer.addEventListener('mousedown',function(e){e.preventDefault();});
+  document.addEventListener('mousemove',function(e){
+    if(!drawer.classList.contains('open')) return;
+    if(e.clientX>drawer.offsetWidth) closeDrawer();
+  });
+  dlist.addEventListener('click',function(e){
+    var x=e.target.closest('.ddel'), o=e.target.closest('.dopen');
+    if(x){
+      var id=x.dataset.id;
+      if(askId===id){clearTimeout(askT);deleteDoc(id);}
+      else{askId=id;renderList();clearTimeout(askT);askT=setTimeout(function(){askId=null;renderList();},2500);}
+    }else if(o){openDoc(o.dataset.id);}
+  });
+  document.getElementById('dnew').addEventListener('click',newDoc);
+  initDocs();
+  ed.addEventListener('compositionstart',function(){composing=true;});
+  ed.addEventListener('compositionend',function(){
+    composing=false;
+    setTimeout(function(){started=true;center();},0);
+  });
+  // 別のタブで保存された内容を取り込む
+  window.addEventListener('storage',function(e){
+    if(e.key==='roll-index'){
+      try{index=JSON.parse(e.newValue||'[]')||[];}catch(err){return;}
+      if(drawer.classList.contains('open')) renderList();
+    }else if(e.key==='roll-doc:'+cur){
+      clearTimeout(saveT); dirty=false;
+      ed.textContent=e.newValue||''; updateMarks();
+      if(!panel.hidden) updateCount();
+    }
+  });
+  ed.addEventListener('input',function(e){
+    dirty=true;
+    clearTimeout(saveT);saveT=setTimeout(save,400);
+    updateMarks();
+    if(!panel.hidden) updateCount();
+    if(composing||e.isComposing) return;
+    started=true;center();
+  });
+  document.addEventListener('selectionchange',function(){
+    if(!started||composing) return;
+    var s=getSelection();
+    if(s.isCollapsed&&ed.contains(s.anchorNode)) center();
+  });
+  window.addEventListener('resize',function(){updateMarks();if(started)center(true);});
+  ed.addEventListener('paste',function(e){
+    e.preventDefault();
+    var t=(e.clipboardData||window.clipboardData).getData('text/plain');
+    document.execCommand('insertText',false,t);
+    started=true;
+  });
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)save();});
+  window.addEventListener('beforeunload',function(e){
+    clearTimeout(saveT);save();
+    if(saveFailed&&ed.textContent.length){e.preventDefault();e.returnValue='';}
+  });
+
+  var segmenter=null;
+  function placeAt(node,o){
+    var r=document.createRange(); r.setStart(node,o); r.collapse(true);
+    var s=getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  function setOff(n){
+    var w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT), node, acc=0, last=null;
+    while((node=w.nextNode())){
+      last=node;
+      var l=node.nodeValue.length;
+      if(acc+l>=n){placeAt(node,n-acc);return;}
+      acc+=l;
+    }
+    if(last) placeAt(last,last.nodeValue.length);
+  }
+  // move the caret to the end of the next / previous word
+  function wordMove(back){
+    if(!window.Intl||!Intl.Segmenter) return false;
+    var s=getSelection();
+    if(!s.rangeCount||!ed.contains(s.anchorNode)) return false;
+    var r=document.createRange(); r.setStart(ed,0); r.setEnd(s.anchorNode,s.anchorOffset);
+    var off=r.toString().length, txt=ed.textContent;
+    var a=Math.max(0,off-2000), b=Math.min(txt.length,off+2000);
+    segmenter=segmenter||new Intl.Segmenter(st.l==='en'?'en':'ja',{granularity:'word'});
+    var target=back?a:b, it=segmenter.segment(txt.slice(a,b)), x, end;
+    for(x of it){
+      if(!x.isWordLike) continue;
+      end=a+x.index+x.segment.length;
+      if(back){ if(end<off) target=end; else break; }
+      else if(end>off){ target=end; break; }
+    }
+    setOff(target);
+    return true;
+  }
+
+  // Option(Alt) + ←/→: move the caret by word
+  ed.addEventListener('keydown',function(e){
+    if(!e.altKey||e.shiftKey||e.ctrlKey||e.metaKey||e.isComposing||composing||!panel.hidden) return;
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight') return;
+    var s=getSelection(); if(!s||!s.modify) return;
+    e.preventDefault();
+    var back=e.key==='ArrowLeft';
+    if(!s.isCollapsed){back?s.collapseToStart():s.collapseToEnd();return;}
+    if(!wordMove(back)) s.modify('move',back?'backward':'forward','word');
+  });
+
+  // settings panel
+  function openPanel(o){panel.hidden=!o; if(o) updateCount(); if(!o) ed.focus();}
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){e.preventDefault();openPanel(panel.hidden);return;}
+    if(panel.hidden||e.isComposing) return;
+    var k=e.key;
+    if(k==='ArrowUp'){e.preventDefault();setSize(2);flash('up');}
+    else if(k==='ArrowDown'){e.preventDefault();setSize(-2);flash('dn');}
+    else if(k==='ArrowLeft'){e.preventDefault();setFont(-1);}
+    else if(k==='ArrowRight'){e.preventDefault();setFont(1);}
+    else if(k==='Tab'&&!e.shiftKey){e.preventDefault();toggleLang();}
+  },true);
+  tog.addEventListener('click',function(){openPanel(panel.hidden);});
+  document.getElementById('langsw').addEventListener('click',function(e){
+    var b=e.target.closest('button');
+    if(b&&b.dataset.l!==st.l){st.l=b.dataset.l;apply();}
+  });
+  document.getElementById('up').addEventListener('click',function(){setSize(2);});
+  document.getElementById('dn').addEventListener('click',function(){setSize(-2);});
+  document.getElementById('fonts').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(b){st.f=b.dataset.f;apply();}
+  });
+  [panel,tog].forEach(function(el){el.addEventListener('mousedown',function(e){e.preventDefault();});});
+  document.addEventListener('mousedown',function(e){
+    if(!panel.hidden&&!panel.contains(e.target)&&e.target!==tog) panel.hidden=true;
+    if(e.target===document.body||e.target===document.documentElement){e.preventDefault();ed.focus();}
+  });
+  // the Aa button shows only while the pointer moves
+  var hide;
+  document.addEventListener('mousemove',function(){
+    tog.classList.add('on'); clearTimeout(hide);
+    hide=setTimeout(function(){tog.classList.remove('on');},1800);
+  });
+  apply();
+  try{
+    var saved=localStorage.getItem('roll-doc:'+cur);
+    if(saved){
+      ed.textContent=saved;
+      ed.focus();
+      var rg=document.createRange(); rg.selectNodeContents(ed); rg.collapse(false);
+      var sel=getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+      started=true; center(true); updateMarks();
+    }
+  }catch(e){}
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(updateMarks);
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+</body>
+</html>
